@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow - Quản lý công việc & dự án chuyên nghiệp</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Sidebar Mobile Overlay -->
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- App Layout -->
+  <div class="app-layout">
+    
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-container">
+          <i data-lucide="check-square" class="logo-icon"></i>
+          <span>TaskFlow</span>
+        </div>
+        <button class="action-icon-btn menu-toggle-btn" id="sidebar-close-btn">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="sidebar-scrollable">
+        <!-- Projects Section -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">
+            <span>Dự án</span>
+            <button class="add-btn-small" id="add-project-btn">
+              <i data-lucide="plus"></i> Thêm
+            </button>
+          </div>
+          <ul class="sidebar-menu-list" id="projects-list-ul">
+            <!-- Dynamic projects list will go here -->
+          </ul>
+        </div>
+
+        <!-- Members Section -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">
+            <span>Thành viên dự án</span>
+            <button class="add-btn-small" id="manage-members-btn">
+              <i data-lucide="users"></i> QLý
+            </button>
+          </div>
+          <div class="members-list" id="project-members-list-div">
+            <!-- Dynamic members list will go here -->
+          </div>
+        </div>
+
+        <!-- System Views / Settings -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Hệ thống</div>
+          <ul class="sidebar-menu-list">
+            <li>
+              <a href="#" class="sidebar-menu-item" id="export-data-btn">
+                <span class="sidebar-menu-item-left">
+                  <i data-lucide="download"></i>
+                  <span>Xuất dữ liệu JSON</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a href="#" class="sidebar-menu-item" id="import-data-trigger">
+                <span class="sidebar-menu-item-left">
+                  <i data-lucide="upload"></i>
+                  <span>Nhập dữ liệu JSON</span>
+                </span>
+              </a>
+              <input type="file" id="import-data-file" style="display: none;" accept=".json">
+            </li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main-workspace">
+      
+      <!-- NAVBAR -->
+      <header class="navbar">
+        <div class="navbar-left">
+          <button class="action-icon-btn menu-toggle-btn" id="sidebar-open-btn">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="project-title-container">
+            <h1 class="project-name" id="current-project-title">Tên Dự án</h1>
+          </div>
+        </div>
+
+        <div class="navbar-right">
+          <!-- Realtime search -->
+          <div class="search-container">
+            <i data-lucide="search" class="search-icon"></i>
+            <input type="text" class="search-input" id="global-search-input" placeholder="Tìm công việc...">
+          </div>
+
+          <!-- View Selector -->
+          <div class="view-selector">
+            <button class="view-btn active" data-view="kanban">
+              <i data-lucide="layout-grid"></i> Kanban
+            </button>
+            <button class="view-btn" data-view="list">
+              <i data-lucide="list"></i> Danh sách
+            </button>
+            <button class="view-btn" data-view="matrix">
+              <i data-lucide="grid"></i> Eisenhower
+            </button>
+            <button class="view-btn" data-view="calendar">
+              <i data-lucide="calendar"></i> Lịch
+            </button>
+            <button class="view-btn" data-view="analytics">
+              <i data-lucide="pie-chart"></i> Phân tích
+            </button>
+          </div>
+
+          <!-- Theme toggle -->
+          <button class="action-icon-btn" id="theme-toggle-btn" title="Chuyển chế độ Sáng/Tối">
+            <i data-lucide="moon" id="theme-toggle-icon"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTENT AREA -->
+      <div class="content-area" id="content-area">
+        
+        <!-- View: Kanban Board -->
+        <section class="view-pane active" id="view-kanban">
+          <div class="kanban-view">
+            <div class="kanban-container">
+              <!-- Todo column -->
+              <div class="kanban-column" data-status="todo" id="kanban-column-todo">
+                <div class="kanban-column-header">
+                  <div class="column-title-container">
+                    <span class="column-dot column-dot-todo"></span>
+                    <span class="column-title">Cần làm</span>
+                  </div>
+                  <span class="column-count" id="count-todo">0</span>
+                </div>
+                <div class="kanban-task-list" id="task-list-todo">
+                  <!-- Cards loaded dynamically -->
+                </div>
+              </div>
+
+              <!-- Doing column -->
+              <div class="kanban-column" data-status="doing" id="kanban-column-doing">
+                <div class="kanban-column-header">
+                  <div class="column-title-container">
+                    <span class="column-dot column-dot-doing"></span>
+                    <span class="column-title">Đang làm</span>
+                  </div>
+                  <span class="column-count" id="count-doing">0</span>
+                </div>
+                <div class="kanban-task-list" id="task-list-doing">
+                  <!-- Cards loaded dynamically -->
+                </div>
+              </div>
+
+              <!-- Review column -->
+              <div class="kanban-column" data-status="review" id="kanban-column-review">
+                <div class="kanban-column-header">
+                  <div class="column-title-container">
+                    <span class="column-dot column-dot-review"></span>
+                    <span class="column-title">Đánh giá</span>
+                  </div>
+                  <span class="column-count" id="count-review">0</span>
+                </div>
+                <div class="kanban-task-list" id="task-list-review">
+                  <!-- Cards loaded dynamically -->
+                </div>
+              </div>
+
+              <!-- Done column -->
+              <div class="kanban-column" data-status="done" id="kanban-column-done">
+                <div class="kanban-column-header">
+                  <div class="column-title-container">
+                    <span class="column-dot column-dot-done"></span>
+                    <span class="column-title">Hoàn thành</span>
+                  </div>
+                  <span class="column-count" id="count-done">0</span>
+                </div>
+                <div class="kanban-task-list" id="task-list-done">
+                  <!-- Cards loaded dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View: List View -->
+        <section class="view-pane" id="view-list">
+          <div class="list-view">
+            <div class="list-view-header">
+              <h3>Tất cả công việc</h3>
+              <div class="filters-bar">
+                <select class="filter-select" id="filter-priority">
+                  <option value="all">Độ ưu tiên: Tất cả</option>
+                  <option value="low">Thấp</option>
+                  <option value="medium">Trung bình</option>
+                  <option value="high">Cao</option>
+                  <option value="urgent">Khẩn cấp</option>
+                </select>
+                <select class="filter-select" id="filter-matrix">
+                  <option value="all">Ma trận: Tất cả</option>
+                  <option value="q1">Q1: Khẩn cấp & Quan trọng</option>
+                  <option value="q2">Q2: Quan trọng, Ko khẩn cấp</option>
+                  <option value="q3">Q3: Khẩn cấp, Ko quan trọng</option>
+                  <option value="q4">Q4: Ko quan trọng & Khẩn cấp</option>
+                </select>
+                <select class="filter-select" id="filter-assignee">
+                  <option value="all">Người thực hiện: Tất cả</option>
+                  <!-- Load dynamically -->
+                </select>
+              </div>
+            </div>
+            
+            <div class="list-table-wrapper">
+              <table class="list-table">
+                <thead>
+                  <tr>
+                    <th>Tiêu đề Công việc</th>
+                    <th>Trạng thái</th>
+                    <th>Thời hạn</th>
+                    <th>Độ ưu tiên</th>
+                    <th>Ma trận</th>
+                    <th>Phân công</th>
+                  </tr>
+                </thead>
+                <tbody id="list-table-body">
+                  <!-- Dynamic rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View: Eisenhower Matrix -->
+        <section class="view-pane" id="view-matrix">
+          <div class="matrix-view">
+            <div class="matrix-header">
+              <div>
+                <h3>Ma trận Eisenhower</h3>
+                <span class="matrix-description">Kéo thả công việc giữa các ô phần tư để lập kế hoạch chiến lược.</span>
+              </div>
+            </div>
+
+            <div class="matrix-grid">
+              <!-- Q1: Urgent & Important -->
+              <div class="matrix-quadrant q1" data-quadrant="q1" id="quadrant-q1">
+                <div class="quadrant-header-container quadrant-q1">
+                  <span class="quadrant-title">Q1: Khẩn cấp & Quan trọng</span>
+                  <span class="quadrant-action-desc">Làm ngay (Do)</span>
+                </div>
+                <div class="matrix-task-list" id="matrix-list-q1">
+                  <!-- Tasks -->
+                </div>
+              </div>
+
+              <!-- Q2: Important but Not Urgent -->
+              <div class="matrix-quadrant q2" data-quadrant="q2" id="quadrant-q2">
+                <div class="quadrant-header-container quadrant-q2">
+                  <span class="quadrant-title">Q2: Quan trọng nhưng Không khẩn cấp</span>
+                  <span class="quadrant-action-desc">Lập kế hoạch (Plan)</span>
+                </div>
+                <div class="matrix-task-list" id="matrix-list-q2">
+                  <!-- Tasks -->
+                </div>
+              </div>
+
+              <!-- Q3: Urgent but Not Important -->
+              <div class="matrix-quadrant q3" data-quadrant="q3" id="quadrant-q3">
+                <div class="quadrant-header-container quadrant-q3">
+                  <span class="quadrant-title">Q3: Khẩn cấp nhưng Không quan trọng</span>
+                  <span class="quadrant-action-desc">Ủy quyền/Giao việc (Delegate)</span>
+                </div>
+                <div class="matrix-task-list" id="matrix-list-q3">
+                  <!-- Tasks -->
+                </div>
+              </div>
+
+              <!-- Q4: Not Urgent & Not Important -->
+              <div class="matrix-quadrant q4" data-quadrant="q4" id="quadrant-q4">
+                <div class="quadrant-header-container quadrant-q4">
+                  <span class="quadrant-title">Q4: Không quan trọng & Không khẩn cấp</span>
+                  <span class="quadrant-action-desc">Loại bỏ (Eliminate)</span>
+                </div>
+                <div class="matrix-task-list" id="matrix-list-q4">
+                  <!-- Tasks -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View: Calendar View -->
+        <section class="view-pane" id="view-calendar">
+          <div class="calendar-view">
+            <div class="calendar-header">
+              <h3 id="calendar-current-month">Tháng 06 / 2026</h3>
+              <div class="calendar-nav">
+                <button class="action-icon-btn" id="calendar-prev-btn"><i data-lucide="chevron-left"></i></button>
+                <button class="btn btn-secondary" id="calendar-today-btn">Hôm nay</button>
+                <button class="action-icon-btn" id="calendar-next-btn"><i data-lucide="chevron-right"></i></button>
+              </div>
+            </div>
+            <div class="calendar-grid-header">
+              <div>CN</div>
+              <div>T2</div>
+              <div>T3</div>
+              <div>T4</div>
+              <div>T5</div>
+              <div>T6</div>
+              <div>T7</div>
+            </div>
+            <div class="calendar-grid" id="calendar-grid-cells">
+              <!-- Calendar grid cells loaded dynamically -->
+            </div>
+          </div>
+        </section>
+
+        <!-- View: Analytics View -->
+        <section class="view-pane" id="view-analytics">
+          <div class="analytics-view">
+            <h3>Báo cáo Phân tích Tiến độ</h3>
+            <div class="analytics-grid">
+              
+              <!-- Card 1: Completion Status -->
+              <div class="chart-card">
+                <span class="chart-card-title">Trạng thái công việc</span>
+                <div class="chart-container">
+                  <svg width="200" height="200" class="donut-svg" id="analytics-status-donut">
+                    <!-- SVG circles loaded dynamically -->
+                  </svg>
+                  <div class="donut-center-text">
+                    <span class="donut-center-num" id="completion-percentage">0%</span>
+                    <span class="donut-center-label">Hoàn thành</span>
+                  </div>
+                </div>
+                <div class="chart-legend" id="status-legend-container">
+                  <!-- Legend items loaded dynamically -->
+                </div>
+              </div>
+
+              <!-- Card 2: Eisenhower Matrix Split -->
+              <div class="chart-card">
+                <span class="chart-card-title">Phân phối theo ma trận Eisenhower</span>
+                <div class="chart-container">
+                  <div class="bar-chart-container" id="matrix-bar-chart">
+                    <!-- Dynamic bar rows loaded here -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 3: Member Performance -->
+              <div class="chart-card">
+                <span class="chart-card-title">Hiệu suất thành viên (Công việc hoàn thành)</span>
+                <div class="chart-container">
+                  <div class="bar-chart-container" id="member-bar-chart">
+                    <!-- Dynamic bar rows for members -->
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+        
+      </div>
+
+      <!-- Floating action button to Add Task -->
+      <button class="floating-add-btn" id="global-floating-add-btn" title="Thêm công việc mới">
+        <i data-lucide="plus"></i>
+      </button>
+
+    </main>
+
+  </div>
+
+  <!-- ==========================================
+     MODALS
+     ========================================== */ -->
+
+  <!-- Modal: Add/Edit Task -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="task-modal-title">Thêm công việc mới</h3>
+        <button class="modal-close-btn" id="task-modal-close-btn">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="task-form">
+        <div class="modal-body">
+          <input type="hidden" id="task-form-id">
+          
+          <div class="form-group">
+            <label class="form-label">Tên công việc <span style="color:var(--prio-urgent)">*</span></label>
+            <input type="text" class="form-input" id="task-form-title" placeholder="Nhập tên công việc..." required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mô tả chi tiết</label>
+            <textarea class="form-textarea" id="task-form-desc" placeholder="Thêm mô tả về công việc..."></textarea>
+          </div>
+
+          <div class="form-group-row">
+            <div class="form-group">
+              <label class="form-label">Độ ưu tiên</label>
+              <select class="form-select" id="task-form-priority">
+                <option value="low">Thấp</option>
+                <option value="medium" selected>Trung bình</option>
+                <option value="high">Cao</option>
+                <option value="urgent">Khẩn cấp</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ma trận Eisenhower</label>
+              <select class="form-select" id="task-form-matrix">
+                <option value="q1">Q1: Khẩn cấp & Quan trọng</option>
+                <option value="q2" selected>Q2: Quan trọng, Không khẩn cấp</option>
+                <option value="q3">Q3: Khẩn cấp, Không quan trọng</option>
+                <option value="q4">Q4: Không quan trọng, Ko khẩn cấp</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group-row">
+            <div class="form-group">
+              <label class="form-label">Thời hạn (Due Date)</label>
+              <input type="date" class="form-input" id="task-form-due-date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Người thực hiện</label>
+              <select class="form-select" id="task-form-assignee">
+                <option value="">Chưa phân công</option>
+                <!-- Dynamic members list -->
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group-row">
+            <div class="form-group">
+              <label class="form-label">Trạng thái công việc</label>
+              <select class="form-select" id="task-form-status">
+                <option value="todo">Cần làm</option>
+                <option value="doing">Đang làm</option>
+                <option value="review">Đánh giá</option>
+                <option value="done">Hoàn thành</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Subtasks Checklist -->
+          <div class="subtasks-section">
+            <label class="form-label">Công việc con (Subtasks)</label>
+            <div id="subtasks-list-container">
+              <!-- Dynamic subtask items -->
+            </div>
+            <div class="add-subtask-container">
+              <input type="text" class="add-subtask-input" id="new-subtask-input" placeholder="Thêm công việc con mới...">
+              <button type="button" class="btn btn-secondary" id="add-subtask-btn">Thêm</button>
+            </div>
+          </div>
+
+          <!-- Activity logs / Notes -->
+          <div class="comments-section">
+            <label class="form-label">Hoạt động & Ghi chú</label>
+            <div class="comments-list" id="task-comments-list">
+              <!-- Dynamic logs/comments -->
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="task-delete-btn-modal" style="margin-right: auto; display: none;">
+            Xóa công việc
+          </button>
+          <button type="button" class="btn btn-secondary" id="task-modal-cancel-btn">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="task-modal-submit-btn">Lưu công việc</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Project Editor (Add/Edit) -->
+  <div class="modal-overlay" id="project-modal">
+    <div class="modal-content" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="project-modal-title">Tạo dự án mới</h3>
+        <button class="modal-close-btn" id="project-modal-close-btn">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="project-form">
+        <div class="modal-body">
+          <input type="hidden" id="project-form-id">
+          <div class="form-group">
+            <label class="form-label">Tên dự án <span style="color:var(--prio-urgent)">*</span></label>
+            <input type="text" class="form-input" id="project-form-title" placeholder="Nhập tên dự án..." required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="project-modal-cancel-btn">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu dự án</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Manage Members -->
+  <div class="modal-overlay" id="members-modal">
+    <div class="modal-content" style="max-width: 450px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Thành viên trong Dự án</h3>
+        <button class="modal-close-btn" id="members-modal-close-btn">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="add-member-form" style="display: flex; gap: 8px; margin-bottom: 16px;">
+          <div class="form-group" style="flex: 1;">
+            <input type="text" class="form-input" id="member-name-input" placeholder="Tên thành viên..." required>
+          </div>
+          <div class="form-group" style="flex: 1.5;">
+            <input type="email" class="form-input" id="member-email-input" placeholder="Email thành viên..." required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="padding: 10px 14px;">Thêm</button>
+        </form>
+
+        <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
+          Danh sách hiện tại
+        </div>
+        <div class="members-list" id="modal-members-list-container" style="max-height: 250px; overflow-y: auto;">
+          <!-- Loaded dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="members-modal-close-btn-footer">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- JavaScript logic file -->
+  <script src="app.js"></script>
+</body>
+</html>
